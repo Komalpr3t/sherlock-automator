@@ -1,0 +1,5 @@
+flask
+kubernetes
+requests
+PyGithub
+python-dotenv
