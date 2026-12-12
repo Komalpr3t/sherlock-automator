@@ -1,0 +1,82 @@
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+
+spring:
+  application:
+    name: sherlock-automator
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  endpoint:
+    health:
+      show-details: when_authorized
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+sherlock:
+  cluster-name: ${SHERLOCK_CLUSTER_NAME:minikube}
+  deduplication-window-seconds: ${SHERLOCK_DEDUP_WINDOW_SECONDS:300}
+  kubernetes:
+    enabled: ${SHERLOCK_K8S_ENABLED:true}
+    kubeconfig-path: ${KUBECONFIG:}
+    log-tail-lines: ${SHERLOCK_LOG_TAIL_LINES:40}
+    request-timeout-seconds: 10
+  prometheus:
+    enabled: ${SHERLOCK_PROMETHEUS_ENABLED:false}
+    base-url: ${PROMETHEUS_URL:http://prometheus-k8s.monitoring.svc.cluster.local:9090}
+    poll-enabled: ${SHERLOCK_PROMETHEUS_POLL_ENABLED:false}
+    poll-interval-seconds: 60
+    connect-timeout-seconds: 5
+  remediation:
+    auto-remediate: ${SHERLOCK_AUTO_REMEDIATE:true}
+    require-approval-for-single-replica: ${SHERLOCK_REQUIRE_APPROVAL_SINGLE_REPLICA:false}
+    require-approval-for-actions: []
+    max-retries-per-incident: ${SHERLOCK_MAX_RETRIES:2}
+    cooldown-seconds: ${SHERLOCK_COOLDOWN_SECONDS:120}
+    default-expected-replicas: 1
+    max-allowed-replicas: 10
+    excessive-restart-threshold: 5
+  verification:
+    enabled: ${SHERLOCK_VERIFICATION_ENABLED:true}
+    initial-delay-millis: ${SHERLOCK_VERIFY_INITIAL_DELAY_MS:3000}
+    max-attempts: ${SHERLOCK_VERIFY_MAX_ATTEMPTS:5}
+    poll-interval-millis: ${SHERLOCK_VERIFY_POLL_INTERVAL_MS:3000}
+  security:
+    allowed-namespaces:
+      - default
+      - demo
+      - staging
+    blocked-namespaces:
+      - kube-system
+      - kube-public
+      - kube-node-lease
+      - monitoring
+      - sherlock-system
+    allowed-workloads: []
+    blocked-workloads:
+      - sherlock-automator
+      - prometheus
+      - alertmanager
+    webhook-token: ${SHERLOCK_WEBHOOK_TOKEN:}
+    admin-token: ${SHERLOCK_ADMIN_TOKEN:}
+  llm:
+    enabled: ${SHERLOCK_LLM_ENABLED:false}
+    ollama-url: ${OLLAMA_URL:http://localhost:11434/api/generate}
+    model: ${OLLAMA_MODEL:tinyllama}
+    timeout-seconds: 15
+  gitops:
+    enabled: ${SHERLOCK_GITOPS_ENABLED:false}
+    github-api-url: https://api.github.com
+    github-repo: ${SHERLOCK_GITHUB_REPO:}
+    base-branch: main
+    target-file-path: k8s/target-app/broken-deployment.yaml
+    github-token: ${GITHUB_TOKEN:}
