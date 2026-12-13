@@ -1,0 +1,20 @@
+{
+  "receiver": "sherlock-webhook",
+  "status": "firing",
+  "alerts": [
+    {
+      "status": "firing",
+      "labels": {
+        "alertname": "DeploymentReplicasMismatch",
+        "cluster": "minikube",
+        "namespace": "default",
+        "deployment": "checkout-api",
+        "severity": "warning"
+      },
+      "annotations": {
+        "summary": "Deployment checkout-api has fewer available replicas than desired"
+      },
+      "fingerprint": "rep-778899"
+    }
+  ]
+}

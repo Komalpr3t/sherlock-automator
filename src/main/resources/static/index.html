@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sherlock Automator — Kubernetes Self-Healing Agent</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header class="topbar">
+    <div class="brand">
+        <div class="logo">S</div>
+        <div>
+            <h1>Sherlock Automator</h1>
+            <p class="subtitle">Self-Healing Kubernetes Monitoring, Diagnosis &amp; Remediation</p>
+        </div>
+    </div>
+    <div class="status-pills">
+        <span id="k8s-status-pill" class="pill pill-neutral">K8s: Checking...</span>
+        <span id="prom-status-pill" class="pill pill-neutral">Prometheus: Checking...</span>
+        <button id="refresh-btn" class="btn btn-secondary">Refresh</button>
+    </div>
+</header>
+
+<main class="container">
+    <section class="kpi-grid">
+        <div class="kpi-card">
+            <span class="kpi-label">Total Incidents</span>
+            <strong id="kpi-total" class="kpi-value">0</strong>
+        </div>
+        <div class="kpi-card">
+            <span class="kpi-label">Active Incidents</span>
+            <strong id="kpi-active" class="kpi-value kpi-warn">0</strong>
+        </div>
+        <div class="kpi-card">
+            <span class="kpi-label">Resolved Incidents</span>
+            <strong id="kpi-resolved" class="kpi-value kpi-ok">0</strong>
+        </div>
+        <div class="kpi-card">
+            <span class="kpi-label">Awaiting Approval</span>
+            <strong id="kpi-approval" class="kpi-value kpi-info">0</strong>
+        </div>
+        <div class="kpi-card">
+            <span class="kpi-label">Escalated</span>
+            <strong id="kpi-escalated" class="kpi-value kpi-warn">0</strong>
+        </div>
+        <div class="kpi-card">
+            <span class="kpi-label">Failed Remediations</span>
+            <strong id="kpi-failed-rem" class="kpi-value kpi-danger">0</strong>
+        </div>
+    </section>
+
+    <section class="grid-two">
+        <div class="panel">
+            <div class="panel-header">
+                <h2>Incident History</h2>
+                <div class="controls">
+                    <select id="status-filter">
+                        <option value="">All Statuses</option>
+                        <option value="OPEN">OPEN</option>
+                        <option value="DIAGNOSED">DIAGNOSED</option>
+                        <option value="AWAITING_APPROVAL">AWAITING_APPROVAL</option>
+                        <option value="REMEDIATING">REMEDIATING</option>
+                        <option value="VERIFYING">VERIFYING</option>
+                        <option value="RESOLVED">RESOLVED</option>
+                        <option value="ESCALATED">ESCALATED</option>
+                        <option value="FAILED">FAILED</option>
+                    </select>
+                </div>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Alert</th>
+                        <th>Workload</th>
+                        <th>Diagnosis</th>
+                        <th>Status</th>
+                        <th>Hits</th>
+                        <th>Actions</th>
+                    </tr>
+                    </thead>
+                    <tbody id="incidents-tbody">
+                    <tr><td colspan="7" class="muted">No incidents recorded yet.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-header">
+                <h2>Incident Inspector</h2>
+                <span id="inspector-id" class="muted">Select an incident</span>
+            </div>
+            <div id="inspector-body" class="inspector-body muted">
+                Click "Inspect" on any incident to view Kubernetes evidence, diagnosis details, remediation attempts, and recovery verification results.
+            </div>
+        </div>
+    </section>
+
+    <section class="grid-two">
+        <div class="panel">
+            <div class="panel-header">
+                <h2>Monitored Workload Health</h2>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>Namespace</th>
+                        <th>Deployment</th>
+                        <th>Replicas (Ready / Desired)</th>
+                        <th>Available</th>
+                        <th>Health</th>
+                    </tr>
+                    </thead>
+                    <tbody id="workloads-tbody">
+                    <tr><td colspan="5" class="muted">No deployments discovered or cluster disconnected.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-header">
+                <h2>Simulate Alertmanager Webhook</h2>
+            </div>
+            <form id="sim-form" class="sim-form">
+                <div class="form-row">
+                    <label>Alert Name
+                        <input id="sim-alertname" type="text" value="PodCrashed" required>
+                    </label>
+                    <label>Namespace
+                        <input id="sim-namespace" type="text" value="default" required>
+                    </label>
+                </div>
+                <div class="form-row">
+                    <label>Pod Name
+                        <input id="sim-pod" type="text" value="broken-app-pod-1">
+                    </label>
+                    <label>Deployment Name
+                        <input id="sim-deployment" type="text" value="broken-app">
+                    </label>
+                </div>
+                <div class="form-row">
+                    <label>Severity
+                        <select id="sim-severity">
+                            <option value="critical">critical</option>
+                            <option value="warning">warning</option>
+                            <option value="high">high</option>
+                        </select>
+                    </label>
+                    <label>Summary
+                        <input id="sim-summary" type="text" value="Pod container entered CrashLoopBackOff">
+                    </label>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">Send Simulated Alert</button>
+                    <span id="sim-feedback" class="muted"></span>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <section class="grid-two">
+        <div class="panel">
+            <div class="panel-header">
+                <h2>Remediation Logs</h2>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>Time</th>
+                        <th>Incident</th>
+                        <th>Action</th>
+                        <th>Target</th>
+                        <th>Status</th>
+                        <th>Details</th>
+                    </tr>
+                    </thead>
+                    <tbody id="remediations-tbody">
+                    <tr><td colspan="6" class="muted">No remediation attempts yet.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-header">
+                <h2>Security &amp; Audit Trail</h2>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>Time</th>
+                        <th>Event</th>
+                        <th>Actor</th>
+                        <th>Target</th>
+                        <th>Outcome</th>
+                    </tr>
+                    </thead>
+                    <tbody id="audit-tbody">
+                    <tr><td colspan="5" class="muted">No audit events recorded yet.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+</main>
+
+<script src="/app.js"></script>
+</body>
+</html>

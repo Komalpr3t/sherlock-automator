@@ -1,0 +1,21 @@
+{
+  "receiver": "sherlock-webhook",
+  "status": "firing",
+  "alerts": [
+    {
+      "status": "firing",
+      "labels": {
+        "alertname": "ImagePullFailure",
+        "cluster": "minikube",
+        "namespace": "default",
+        "pod": "bad-image-app-5c4d-9911",
+        "deployment": "bad-image-app",
+        "severity": "high"
+      },
+      "annotations": {
+        "summary": "Container image pull failing with ImagePullBackOff"
+      },
+      "fingerprint": "img-445566"
+    }
+  ]
+}

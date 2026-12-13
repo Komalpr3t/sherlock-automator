@@ -1,0 +1,21 @@
+{
+  "receiver": "sherlock-webhook",
+  "status": "firing",
+  "alerts": [
+    {
+      "status": "firing",
+      "labels": {
+        "alertname": "PodOOMKilled",
+        "cluster": "minikube",
+        "namespace": "default",
+        "pod": "broken-app-6f7b9c-abcde",
+        "deployment": "broken-app",
+        "severity": "critical"
+      },
+      "annotations": {
+        "summary": "Pod broken-app-6f7b9c-abcde was OOMKilled (limit 20Mi)"
+      },
+      "fingerprint": "oom-998877"
+    }
+  ]
+}
