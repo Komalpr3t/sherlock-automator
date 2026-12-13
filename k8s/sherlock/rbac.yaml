@@ -1,0 +1,60 @@
+# Least-privilege RBAC for Sherlock Automator
+# 1. Read-only cluster-wide inspection of pods, logs, events, replicasets, and deployments
+#    (Explicitly excludes Secrets, Nodes, RBAC, and destructive cluster-wide write verbs)
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: sherlock-automator-observer
+  labels:
+    app.kubernetes.io/name: sherlock-automator
+rules:
+  - apiGroups: [""]
+    resources: ["namespaces", "pods", "pods/log", "events"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments", "replicasets"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: sherlock-automator-observer-binding
+subjects:
+  - kind: ServiceAccount
+    name: sherlock-automator
+    namespace: sherlock-system
+roleRef:
+  kind: ClusterRole
+  name: sherlock-automator-observer
+  apiGroup: rbac.authorization.k8s.io
+---
+# 2. Namespace-scoped remediation Role in 'default' namespace ONLY
+#    Allows graceful pod deletion and controlled deployment rollout/scale patching.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: sherlock-automator-remediator
+  namespace: default
+  labels:
+    app.kubernetes.io/name: sherlock-automator
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "delete"]
+  - apiGroups: ["apps"]
+    resources: ["deployments", "deployments/scale"]
+    verbs: ["get", "list", "patch", "update"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: sherlock-automator-remediator-default
+  namespace: default
+subjects:
+  - kind: ServiceAccount
+    name: sherlock-automator
+    namespace: sherlock-system
+roleRef:
+  kind: Role
+  name: sherlock-automator-remediator
+  apiGroup: rbac.authorization.k8s.io

@@ -1,0 +1,9 @@
+target/
+.git/
+.github/
+__pycache__/
+*.pyc
+.idea/
+*.iml
+agent/
+*.log

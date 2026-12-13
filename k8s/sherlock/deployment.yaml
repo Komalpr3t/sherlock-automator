@@ -1,0 +1,86 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sherlock-automator
+  namespace: sherlock-system
+  labels:
+    app: sherlock-automator
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: sherlock-automator
+  template:
+    metadata:
+      labels:
+        app: sherlock-automator
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/path: "/actuator/prometheus"
+        prometheus.io/port: "8080"
+    spec:
+      serviceAccountName: sherlock-automator
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        fsGroup: 1000
+      containers:
+        - name: sherlock-automator
+          image: sherlock-automator:2.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: sherlock-automator-config
+          env:
+            # Optional secret references for webhook/admin auth and GitOps PRs (never hardcoded)
+            - name: SHERLOCK_WEBHOOK_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: sherlock-automator-secrets
+                  key: webhook-token
+                  optional: true
+            - name: SHERLOCK_ADMIN_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: sherlock-automator-secrets
+                  key: admin-token
+                  optional: true
+            - name: GITHUB_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: sherlock-automator-secrets
+                  key: github-token
+                  optional: true
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8080
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8080
+            initialDelaySeconds: 25
+            periodSeconds: 15
+      volumes:
+        - name: tmp
+          emptyDir: {}
